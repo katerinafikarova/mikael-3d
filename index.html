@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+</head>
+<body>
+<title>Mikael 3D</title>
+<meta name="claude:search" content="3D fotostudio maskota losa Mikaela z Gymnázia Michael. Losa v mikině a kulichu s parohy lze myší volně otáčet ze všech stran, klikem vybrat kloub a natočit ho, použít hotové pózy jako snowboard, lyže, meditace nebo posilování, přidat rekvizity a vyexportovat obrázek v PNG nebo 3D model. Funguje jako jednoduchý 3D loutkový editor, pose tool nebo maskot generátor.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f4,#0f1a20);--panel:light-dark(#ffffff,#16252d);--ink:light-dark(#1e465a,#e6eff3);--muted:light-dark(#5b7180,#9db3bf);--line:light-dark(#d6e0e5,#284250);--blue:#4ca4c5;--navy:#1e465a;--orange:#ff895d;--chip:light-dark(#eef4f7,#1d313b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+claude-header{display:flex;align-items:center;gap:12px;padding:12px max(3vw,16px,env(safe-area-inset-right,0px)) 12px max(3vw,16px,env(safe-area-inset-left,0px));padding-top:max(12px,env(safe-area-inset-top,0px));background:var(--navy);color:#fff;--claude-color:#fff;--claude-background:rgba(255,255,255,.12)}
+.brand{display:flex;align-items:center;gap:10px;flex:1}
+.brand b{font-weight:700;font-size:20px;letter-spacing:-.01em}
+.brand span{color:#bfe0ec;font-size:14px}
+.badge{width:34px;height:34px;border-radius:9px;background:var(--orange);display:grid;place-items:center;color:var(--navy);font-weight:800;font-size:18px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;padding:20px max(3vw,16px,env(safe-area-inset-right,0px)) 32px max(3vw,16px,env(safe-area-inset-left,0px));max-width:1500px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stagecol{display:flex;flex-direction:column;gap:12px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toolbar .sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{border-color:var(--blue)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--orange);border-color:var(--orange);color:var(--navy);font-weight:700}
+.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stagewrap{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;justify-content:center;align-items:center}
+#frame{position:relative;width:100%;max-height:calc(100vh - 230px);min-height:320px;border-radius:8px;overflow:hidden;background-color:#fff;background-image:linear-gradient(45deg,#e4e9ec 25%,transparent 25%,transparent 75%,#e4e9ec 75%),linear-gradient(45deg,#e4e9ec 25%,transparent 25%,transparent 75%,#e4e9ec 75%);background-size:24px 24px;background-position:0 0,12px 12px}
+#frame canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:#5b7180;font-size:15px}
+.views{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px}
+.views button{border:0;border-radius:999px;background:rgba(30,70,90,.82);color:#fff;min-height:36px;padding:0 12px;cursor:pointer;font-size:13px}
+.views button:hover{background:#1e465a}
+.hint{color:var(--muted);font-size:13px;margin:0}
+aside{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{margin:0 0 10px;font-size:16px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid transparent;background:var(--chip);border-radius:999px;min-height:40px;padding:0 14px;cursor:pointer}
+.chip:hover{border-color:var(--blue)}
+.chip[aria-pressed=true]{background:var(--navy);color:#fff}
+.row{display:grid;grid-template-columns:96px minmax(0,1fr) 48px;align-items:center;gap:8px;margin:4px 0}
+.row label{font-size:13px;color:var(--muted)}
+.row output{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--orange);height:32px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+select,input[type=text]{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 10px;font-size:16px}
+.sw{display:flex;flex-wrap:wrap;gap:24px 10px;padding-bottom:18px}
+.sw button{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);cursor:pointer;padding:0;position:relative}
+.sw button[aria-pressed=true]{border-color:var(--orange);box-shadow:0 0 0 2px var(--orange)}
+.sw button span{position:absolute;inset:auto -6px -18px;font-size:10px;color:var(--muted);white-space:nowrap;text-align:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;min-height:40px;padding:0 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.jname{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.jname b{font-size:15px}
+.small{font-size:13px;color:var(--muted);margin:0}
+details{margin-top:8px}
+summary{cursor:pointer;font-size:14px;padding:6px 0}
+.mine{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.mine div{display:flex;gap:6px}
+.mine .chip{flex:1;text-align:left}
+.x{min-width:40px;border:0;background:transparent;color:var(--muted);cursor:pointer;border-radius:8px}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;min-height:40px}
+.check input{width:20px;height:20px;accent-color:var(--orange)}
+.msg{font-size:13px;color:var(--muted);min-height:18px;margin:6px 0 0}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+</style>
+
+<claude-header>
+  <div class="brand"><div class="badge" aria-hidden="true">Æ</div><div><b>Mikael 3D</b><br><span>Otoč, napózuj, vyfoť</span></div></div>
+</claude-header>
+
+<main>
+  <section class="stagecol">
+    <div class="toolbar">
+      <button class="btn" id="undo" title="Zpět (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Zpět</button>
+      <button class="btn" id="redo" title="Znovu (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg>Znovu</button>
+      <button class="btn" id="flip"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M8 7 3 12l5 5V7Z"/><path d="m16 7 5 5-5 5V7Z"/></svg>Zrcadlit</button>
+      <button class="btn" id="reset"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Výchozí</button>
+      <span class="sp"></span>
+      <div class="seg" id="fmt" role="group" aria-label="Formát">
+        <button data-f="1x1">1:1</button><button data-f="4x5">4:5</button><button data-f="9x16">9:16</button><button data-f="16x9">16:9</button>
+      </div>
+    </div>
+    <div class="stagewrap">
+      <div id="frame"><div id="loading">Načítám 3D model…</div>
+        <div class="views" id="views">
+          <button data-v="front">Zepředu</button><button data-v="q">3/4</button><button data-v="side">Bok</button><button data-v="back">Zezadu</button><button data-v="top">Shora</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint">Klikni na část těla a natoč ji za barevné kroužky. Tahem po prázdném místě otáčíš kamerou, kolečkem přibližuješ, pravým tlačítkem (nebo dvěma prsty) posouváš. Levá a pravá jsou z pohledu Mikaela.</p>
+  </section>
+
+  <aside>
+    <div class="card">
+      <h2>Póza</h2>
+      <div class="chips" id="presets"></div>
+      <p class="small" style="margin:12px 0 6px">Výraz</p>
+      <div class="chips" id="faces"></div>
+    </div>
+
+    <div class="card">
+      <div class="jname"><b id="jlabel">Vyber kloub</b><button class="btn" id="jreset" style="min-height:36px;padding:0 10px">Narovnat</button></div>
+      <div id="sliders"></div>
+      <details>
+        <summary>Všechny klouby</summary>
+        <div class="chips" id="joints"></div>
+      </details>
+      <div class="row" style="margin-top:10px"><label for="lift">Výskok</label><input type="range" id="lift" min="0" max="80" step="1"><output id="liftv">0</output></div>
+      <div class="row"><label for="turn">Otočení</label><input type="range" id="turn" min="-180" max="180" step="1"><output id="turnv">0°</output></div>
+    </div>
+
+    <div class="card">
+      <h2>Rekvizity</h2>
+      <div class="grid2">
+        <label class="field">Levá ruka<select id="propL"></select></label>
+        <label class="field">Pravá ruka<select id="propR"></select></label>
+      </div>
+      <div class="chips" id="toggles" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Scéna</h2>
+      <div class="sw" id="bgs"></div>
+      <div class="field" style="margin-bottom:8px">Styl<div class="seg" id="style" role="group" aria-label="Styl"><button data-s="2d">Kreslený (2D)</button><button data-s="3d">Plastický (3D)</button></div></div>
+      <label class="check"><input type="checkbox" id="shadow" checked> Stín pod nohama</label>
+      <label class="check"><input type="checkbox" id="outline" checked> Obrys (komiksový styl)</label>
+      <label class="check"><input type="checkbox" id="spin"> Pomalu otáčet kamerou</label>
+    </div>
+
+    <div class="card">
+      <h2>Moje pózy</h2>
+      <form id="saveform" class="grid2" style="grid-template-columns:minmax(0,1fr) auto">
+        <input type="text" id="posename" placeholder="Název pózy" aria-label="Název pózy" maxlength="40">
+        <button class="btn" type="submit">Uložit</button>
+      </form>
+      <div class="mine" id="mine"></div>
+    </div>
+
+    <div class="card">
+      <h2>Export</h2>
+      <div class="grid2">
+        <label class="field">Velikost<select id="scale"><option value="1">1×</option><option value="2" selected>2×</option></select></label>
+        <label class="check" style="align-self:end"><input type="checkbox" id="transp"> Průhledné pozadí</label>
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <button class="btn pri" id="png">Stáhnout PNG</button>
+        <button class="btn" id="glb">3D model (GLB)</button>
+      </div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+    </div>
+  </aside>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/TransformControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/BufferGeometryUtils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/exporters/GLTFExporter.js"></script>
+<script>
+{
+const T = THREE, D2R = Math.PI/180;
+const $ = s => document.querySelector(s);
+const AE = new Path2D('M-20 0 381 -700H960V-550H650V-425H950V-275H650V-150H960V0H480V-623L516 -614L165 0ZM144 -138 229 -288H580V-138Z');
+
+/* ---------- palette ---------- */
+const C = {navy:'#2d4f6d', navyD:'#22405a', blue:'#6fa9c9', orange:'#ef8048', brown:'#8b5a33', brownL:'#a06d42', brownD:'#6e4527',
+  hand:'#74492a', jeans:'#26344f', cuffJ:'#6d84a0', shoe:'#34587c', sole:'#ef7d45', antler:'#d2bc90', line:'#2b302f', nose:'#3a2618'};
+
+/* ---------- renderer / scene ---------- */
+const frame = $('#frame');
+const renderer = new T.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+frame.prepend(renderer.domElement);
+renderer.domElement.tabIndex = 0;
+const scene = new T.Scene();
+const camera = new T.PerspectiveCamera(16, 1, 0.1, 200);
+camera.position.set(4.4, 2.6, 10.6);
+const orbit = new T.OrbitControls(camera, renderer.domElement);
+orbit.target.set(0, 1.2, 0); orbit.enableDamping = true; orbit.minDistance = 2.5; orbit.maxDistance = 30;
+orbit.update();
+
+const amb = new T.AmbientLight(0xffffff, 0.44); scene.add(amb);
+const sun = new T.DirectionalLight(0xffffff, 0.58);
+sun.position.set(-2.8, 4.5, 4); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-3, right:3, top:3, bottom:-3, near:0.5, far:15});
+sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
+scene.add(sun);
+const fill = new T.DirectionalLight(0xdfefff, 0.18); fill.position.set(-3, 2, -2); scene.add(fill);
+
+const grad = new T.DataTexture(new Uint8Array([90,90,90,255, 175,175,175,255, 255,255,255,255]), 3, 1, T.RGBAFormat);
+grad.minFilter = grad.magFilter = T.NearestFilter; grad.needsUpdate = true;
+
+const lineK = {value:1}, lineRes = {value:new T.Vector2(1, 1)}, lineC = {value:new T.Color(C.line)}, olCache = {};
+function olMat(px){ px = Math.round(px*10)/10; return olCache[px] || (olCache[px] = new T.ShaderMaterial({
+  uniforms:{w:{value:px}, k:lineK, res:lineRes, c:lineC},
+  vertexShader:'uniform float w;uniform float k;uniform vec2 res;void main(){vec4 cp=projectionMatrix*modelViewMatrix*vec4(position,1.0);vec3 vn=normalize(normalMatrix*normal);vec2 d=(projectionMatrix*vec4(vn,0.0)).xy;float l=length(d);d=l>1e-5?d/l:vec2(0.0);cp.xy+=d*w*k*2.0/res*cp.w;gl_Position=cp;}',
+  fragmentShader:'uniform vec3 c;void main(){gl_FragColor=vec4(c,1.0);}', side:T.BackSide})); }
+const LW = 2.8;
+const outlineMat = olMat(LW);
+
+const mats = {};
+function mat(color, map){
+  const k = color + (map ? map.uuid : '');
+  if(!mats[k]) mats[k] = new T.MeshToonMaterial({color: map ? 0xffffff : color, map: map || null, gradientMap: grad});
+  return mats[k];
+}
+const outlines = [];
+const bodyMeshes = [];
+/* part: bake transform into geometry, add toon mesh + inverted-hull outline */
+function part(parent, geo, color, o = {}){
+  if(o.s) geo.scale(...o.s);
+  if(o.r) geo.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(...o.r, o.order || 'XYZ')));
+  if(o.p) geo.translate(...o.p);
+  const m = new T.Mesh(geo, o.mat || mat(color, o.map));
+  m.castShadow = o.shadow !== false; m.receiveShadow = false;
+  m.userData.joint = o.joint || parent.userData.jname;
+  parent.add(m);
+  if(o.body !== false) bodyMeshes.push(m);
+  if(o.line !== false){
+    let g = geo.clone(); g.deleteAttribute('uv'); g.deleteAttribute('normal');
+    g = T.BufferGeometryUtils.mergeVertices(g, 1e-4); g.computeVertexNormals();
+    const ol = new T.Mesh(g, outlineMat); ol.userData.outline = true; ol.raycast = () => {};
+    if(o.lw) ol.material = olMat(o.lw/0.009*LW);
+    m.add(ol); outlines.push(ol);
+  }
+  return m;
+}
+const sph = (r = 1, w = 28, h = 20) => new T.SphereGeometry(r, w, h);
+const cap = (r, l, rs = 18) => new T.CapsuleGeometry(r, l, 6, rs);
+const cyl = (rt, rb, h, rs = 28) => new T.CylinderGeometry(rt, rb, h, rs);
+
+function canvasTex(w, h, draw){
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
+}
+function drawAE(g, x, y, size, fillC, strokeC, lw, xs = 1){
+  g.save(); g.translate(x - size*0.47*xs, y + size*0.35); const s = size/1000; g.scale(s*xs, s);
+  if(strokeC){ g.lineJoin = 'round'; g.lineWidth = lw/s; g.strokeStyle = strokeC; g.stroke(AE); }
+  g.fillStyle = fillC; g.fill(AE); g.restore();
+}
+
+/* ---------- textures ---------- */
+const hoodieTex = canvasTex(1024, 1024, (g, W, H) => {
+  const X = u => u*W, Y = v => (1 - v)*H;
+  g.fillStyle = C.navy; g.fillRect(0, 0, W, H);
+  // light blue chevron yoke (front: u≈0.5)
+  g.fillStyle = C.blue; g.beginPath();
+  [[0.30,0.66],[0.5,0.46],[0.70,0.66],[0.62,0.96],[0.38,0.96]].forEach(([u,v],i) => i ? g.lineTo(X(u),Y(v)) : g.moveTo(X(u),Y(v)));
+  g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(30,45,55,.55)'; g.lineWidth = 5; g.stroke();
+  // waistband
+  g.fillStyle = C.navyD; g.fillRect(0, Y(0.07), W, H - Y(0.07));
+  g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 2;
+  for(let x = 0; x < W; x += 9){ g.beginPath(); g.moveTo(x, Y(0.07)); g.lineTo(x, H); g.stroke(); }
+  // pocket
+  g.fillStyle = '#284965'; g.strokeStyle = 'rgba(20,30,40,.7)'; g.lineWidth = 5;
+  g.beginPath(); g.moveTo(X(0.39),Y(0.10)); g.lineTo(X(0.61),Y(0.10)); g.lineTo(X(0.59),Y(0.33)); g.lineTo(X(0.41),Y(0.33)); g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = C.orange; g.lineWidth = 12; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(X(0.415),Y(0.30)); g.quadraticCurveTo(X(0.39),Y(0.2),X(0.40),Y(0.13)); g.stroke();
+  g.beginPath(); g.moveTo(X(0.585),Y(0.30)); g.quadraticCurveTo(X(0.61),Y(0.2),X(0.60),Y(0.13)); g.stroke();
+  // raglan seams
+  g.strokeStyle = 'rgba(20,30,40,.5)'; g.lineWidth = 4;
+  [[0.36,0.97,0.25,0.62],[0.64,0.97,0.75,0.62],[0.14,0.97,0.25,0.62],[0.86,0.97,0.75,0.62]].forEach(a => {g.beginPath(); g.moveTo(X(a[0]),Y(a[1])); g.lineTo(X(a[2]),Y(a[3])); g.stroke();});
+  // Æ logo on wearer's left chest
+  drawAE(g, X(0.585), Y(0.72), 120, C.orange, '#1f2b33', 6, 0.37);
+});
+const ribTex = (base, line, n = 64) => canvasTex(512, 64, (g, W, H) => {
+  g.fillStyle = base; g.fillRect(0, 0, W, H); g.strokeStyle = line; g.lineWidth = 3;
+  for(let i = 0; i < n; i++){ const x = i*W/n; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+});
+const domeTex = ribTex('#2e5274', 'rgba(15,30,45,.45)', 40);
+const cuffTex = ribTex(C.orange, 'rgba(120,45,15,.45)', 70);
+const patchTex = canvasTex(128, 96, (g, W, H) => {
+  g.fillStyle = '#26415a'; g.fillRect(0, 0, W, H); g.strokeStyle = '#d9e6ee'; g.lineWidth = 4; g.strokeRect(6, 6, W-12, H-12);
+  drawAE(g, W/2, H/2, 46, '#eaf2f6');
+});
+
+/* ---------- rig ---------- */
+const root = new T.Group(); scene.add(root);
+const J = {};
+function joint(name, parent, x, y, z){ const g = new T.Group(); g.position.set(x, y, z); g.userData.jname = name; parent.add(g); J[name] = g; return g; }
+const hips = joint('hips', root, 0, 0.93, 0);
+const spine = joint('spine', hips, 0, 0.03, 0);
+const neck = joint('neck', spine, 0, 0.6, 0.0);
+const head = joint('head', neck, 0, 0.13, 0.03);
+const SIDES = {L:1, R:-1};
+const face = {};
+for(const [S, s] of Object.entries(SIDES)){
+  const sh = joint('sh'+S, spine, s*0.35, 0.49, 0);
+  const el = joint('el'+S, sh, 0, -0.31, 0);
+  const wr = joint('wr'+S, el, 0, -0.29, 0);
+  const hp = joint('hip'+S, hips, s*0.13, -0.04, 0); hp.rotation.order = 'XZY';
+  const kn = joint('kn'+S, hp, 0, -0.42, 0);
+  const an = joint('an'+S, kn, 0, -0.39, 0);
+  // arm
+  part(sh, sph(0.112), C.navy);
+  part(sh, cap(0.1, 0.12), C.navy, {p:[0, -0.09, 0]});
+  part(sh, cap(0.096, 0.1), C.orange, {p:[0, -0.22, 0]});
+  part(el, sph(0.093), C.orange);
+  part(el, cap(0.09, 0.15), C.orange, {p:[0, -0.12, 0]});
+  part(el, cyl(0.088, 0.09, 0.075), C.navy, {p:[0, -0.255, 0]});
+  // hand (palm faces body: -s*X)
+  part(wr, sph(1), C.hand, {s:[0.04, 0.072, 0.064], p:[0, -0.06, 0]});
+  [-0.042, -0.014, 0.014, 0.042].forEach((z, i) => part(wr, cap(0.017, 0.055, 10), C.hand, {r:[0, 0, -s*0.25], p:[-s*0.012, -0.135 + Math.abs(i-1.5)*0.006, z], lw:0.006}));
+  part(wr, cap(0.02, 0.045, 10), C.hand, {r:[-0.32, 0, -s*0.28], p:[-s*0.014, -0.088, 0.066], lw:0.006});
+  const grip = new T.Group(); grip.position.set(-s*0.02, -0.105, 0); grip.userData.jname = 'wr'+S; wr.add(grip); J['grip'+S] = grip;
+  // leg
+  part(hp, cap(0.122, 0.3), C.jeans, {p:[0, -0.21, 0]});
+  part(kn, sph(0.108), C.jeans);
+  part(kn, cap(0.105, 0.26), C.jeans, {p:[0, -0.19, 0]});
+  part(kn, cyl(0.118, 0.12, 0.075), C.cuffJ, {p:[0, -0.35, 0]});
+  // shoe
+  part(an, sph(1), C.shoe, {s:[0.105, 0.075, 0.19], p:[0, -0.03, 0.065]});
+  part(an, cap(0.034, 0.3, 14), C.sole, {r:[Math.PI/2, 0, 0], s:[3.2, 1, 1], p:[0, -0.075, 0.065]});
+  [0.07, 0.115, 0.16].forEach(z => part(an, new T.BoxGeometry(0.1, 0.012, 0.018), C.orange, {r:[-0.45, 0, 0], p:[0, 0.035 - (z-0.07)*0.45, z], line:false}));
+}
+// pelvis
+part(hips, sph(1), C.jeans, {s:[0.25, 0.16, 0.175], p:[0, -0.04, 0]});
+// hoodie body (lathe), front of texture at +Z
+{
+  const prof = [[0.001,-0.13],[0.27,-0.13],[0.31,-0.10],[0.322,0],[0.332,0.2],[0.345,0.38],[0.34,0.48],[0.30,0.56],[0.2,0.62],[0.12,0.635],[0.001,0.635]].map(([r,y]) => new T.Vector2(r, y));
+  const g = new T.LatheGeometry(prof, 56);
+  g.rotateY(Math.PI);
+  const pos = g.attributes.position, uv = g.attributes.uv;
+  for(let i = 0; i < pos.count; i++) uv.setY(i, (pos.getY(i) + 0.13)/0.765);
+  g.computeVertexNormals();
+  part(spine, g, null, {s:[1, 1, 0.74], map:hoodieTex});
+  // hood + collar
+  part(spine, sph(1), C.navy, {s:[0.25, 0.19, 0.17], p:[0, 0.6, -0.15]});
+  part(spine, new T.TorusGeometry(0.15, 0.055, 12, 36), C.navy, {r:[Math.PI/2, 0, 0], p:[0, 0.615, 0.02]});
+  [-1, 1].forEach(s => {
+    part(spine, cyl(0.009, 0.009, 0.19, 8), '#1c3146', {r:[0.12, 0, 0], p:[s*0.06, 0.5, 0.235], lw:0.004});
+    part(spine, cyl(0.014, 0.014, 0.03, 8), '#16283a', {p:[s*0.06, 0.4, 0.247], lw:0.004});
+  });
+}
+// neck + head
+part(neck, cyl(0.105, 0.12, 0.22), C.brown, {p:[0, 0.06, 0]});
+{
+  const h = head;
+  for(const k of ['open','closed','smile','joy']){ const g = new T.Group(); g.userData.jname = 'head'; h.add(g); face[k] = g; }
+  { const d = new T.CircleGeometry(0.075, 24, Math.PI, Math.PI); d.scale(1, 0.9, 1);
+    part(face.joy, d, '#3a1a12', {r:[0.55, 0, 0], p:[0, 0.035, 0.505], lw:0.005, body:false});
+    part(face.joy, sph(1, 14, 10), '#e0776c', {s:[0.04, 0.02, 0.015], r:[0.55, 0, 0], p:[0, -0.005, 0.5], line:false, body:false}); }
+  part(h, sph(1, 36, 26), C.brown, {s:[0.245, 0.255, 0.235], p:[0, 0.24, 0]});
+  part(h, sph(1, 32, 22), C.brown, {s:[0.165, 0.155, 0.25], r:[0.28, 0, 0], p:[0, 0.12, 0.2]});
+  part(h, sph(1, 32, 22), C.brown, {s:[0.165, 0.135, 0.13], p:[0, 0.055, 0.41]});
+  [-1, 1].forEach(s => {
+    part(h, sph(1, 14, 10), C.nose, {s:[0.04, 0.026, 0.02], r:[0.5, 0, s*0.5], p:[s*0.062, 0.06, 0.528], line:false});
+    // eyes
+    part(face.open, sph(1, 20, 14), '#ffffff', {s:[0.064, 0.074, 0.04], p:[s*0.098, 0.27, 0.205], lw:0.006});
+    part(face.open, sph(0.036, 16, 12), '#1b1b1b', {p:[s*0.09, 0.262, 0.237], line:false});
+    part(face.open, sph(0.012, 8, 6), '#ffffff', {p:[s*0.08, 0.278, 0.268], line:false, shadow:false});
+    part(face.closed, new T.TorusGeometry(0.048, 0.009, 6, 18, Math.PI), '#1b1b1b', {r:[-0.15, s*0.35, Math.PI], p:[s*0.098, 0.275, 0.215], line:false});
+    part(h, cap(0.013, 0.07, 8), '#3b2617', {r:[0, 0, Math.PI/2 - s*0.22], p:[s*0.1, 0.355, 0.19], line:false});
+    // ears
+    part(h, sph(1, 18, 12), C.brown, {s:[0.13, 0.05, 0.075], r:[0, s*0.2, -s*0.35], p:[s*0.3, 0.27, -0.03]});
+    part(h, sph(1, 14, 10), C.brownL, {s:[0.085, 0.022, 0.05], r:[0, s*0.2, -s*0.35], p:[s*0.31, 0.275, 0.005], line:false});
+  });
+  // mouth smile
+  part(face.smile, new T.TorusGeometry(0.09, 0.007, 6, 24, Math.PI*0.62), '#2b1a10', {r:[0.35, 0, -Math.PI/2 - Math.PI*0.31], p:[0.0, 0.03, 0.475], line:false});
+  // beard tuft
+  part(h, new T.ConeGeometry(0.065, 0.2, 14), C.brownL, {r:[Math.PI + 0.25, 0, 0], p:[0, -0.08, 0.18]});
+  // beanie
+  part(h, cyl(0.272, 0.265, 0.13, 56), null, {p:[0, 0.385, -0.005], map:cuffTex});
+  part(h, new T.SphereGeometry(0.262, 40, 18, 0, Math.PI*2, 0, Math.PI/2), null, {s:[1, 1.02, 1], p:[0, 0.448, -0.005], map:domeTex});
+  part(h, new T.PlaneGeometry(0.11, 0.08), null, {p:[0, 0.385, 0.276], map:patchTex, line:false, shadow:false});
+  // antlers
+  [-1, 1].forEach(s => {
+    const sh = new T.Shape();
+    const P = (x, y) => [s*x, y];
+    sh.moveTo(...P(0, -0.035));
+    sh.quadraticCurveTo(...P(0.36, -0.06), ...P(0.62, 0.04));
+    sh.quadraticCurveTo(...P(0.74, 0.1), ...P(0.73, 0.24));
+    const tines = [[0.69, 0.66, 0.16], [0.53, 0.5, 0.115], [0.4, 0.46, 0.1], [0.27, 0.38, 0.085]];
+    tines.forEach(([cx, top, base], i) => {
+      const w = i ? 0.024 : 0.032;
+      sh.lineTo(...P(cx + w, base + 0.04));
+      sh.quadraticCurveTo(...P(cx + w + 0.012, top - 0.08), ...P(cx + w*0.6, top - 0.02));
+      sh.quadraticCurveTo(...P(cx, top + 0.035), ...P(cx - w*0.8, top - 0.03));
+      sh.quadraticCurveTo(...P(cx - w - 0.004, top - 0.1), ...P(cx - w, base + 0.03));
+      const nx = tines[i+1];
+      if(nx) sh.quadraticCurveTo(...P((cx + nx[0])/2, base - 0.03), ...P(nx[0] + w, nx[2] + 0.04));
+    });
+    sh.quadraticCurveTo(...P(0.16, 0.1), ...P(0.03, 0.08));
+    sh.lineTo(...P(0, 0.06));
+    const g = new T.ExtrudeGeometry(sh, {depth:0.035, bevelEnabled:true, bevelThickness:0.014, bevelSize:0.012, bevelSegments:2, curveSegments:8});
+    g.translate(0, 0, -0.0175);
+    part(h, g, C.antler, {s:[0.8, 0.8, 1], r:[0, s*0.2, s*0.08], order:'YXZ', p:[s*0.21, 0.43, -0.02]});
+  });
+}
+
+/* ---------- props ---------- */
+const flagTex = cz => canvasTex(300, 200, (g, W, H) => {
+  if(cz){ g.fillStyle = '#fff'; g.fillRect(0, 0, W, H/2); g.fillStyle = '#d7141a'; g.fillRect(0, H/2, W, H/2);
+    g.fillStyle = '#11457e'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W/2, H/2); g.lineTo(0, H); g.fill(); return; }
+  g.fillStyle = '#012169'; g.fillRect(0, 0, W, H);
+  g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
+  g.strokeStyle = '#fff'; g.lineWidth = 40; g.beginPath(); g.moveTo(0,0); g.lineTo(W,H); g.moveTo(W,0); g.lineTo(0,H); g.stroke();
+  g.strokeStyle = '#c8102e'; g.lineWidth = 13; g.beginPath(); g.moveTo(0,0); g.lineTo(W,H); g.moveTo(W,0); g.lineTo(0,H); g.stroke();
+  g.fillStyle = '#fff'; g.fillRect(W/2-33, 0, 66, H); g.fillRect(0, H/2-33, W, 66);
+  g.fillStyle = '#c8102e'; g.fillRect(W/2-20, 0, 40, H); g.fillRect(0, H/2-20, W, 40); g.restore();
+});
+const flagMaps = {cz:flagTex(true), uk:flagTex(false)};
+function makeFlag(kind){
+  const g = new T.Group();
+  part(g, cyl(0.013, 0.013, 1.25, 10), '#e9e4da', {p:[0, 0.47, 0], body:false});
+  part(g, sph(0.026, 12, 8), '#f2c14e', {p:[0, 1.1, 0], body:false});
+  const pg = new T.PlaneGeometry(0.6, 0.4, 24, 6);
+  const p = pg.attributes.position;
+  for(let i = 0; i < p.count; i++){ const x = p.getX(i) + 0.3; p.setZ(i, Math.sin(x*7)*0.035*x/0.6); }
+  pg.computeVertexNormals();
+  const m = new T.Mesh(pg, new T.MeshToonMaterial({map:flagMaps[kind], gradientMap:grad, side:T.DoubleSide}));
+  m.position.set(0.31, 0.86, 0); m.castShadow = true; g.add(m);
+  g.rotation.x = Math.PI/2; // pole along grip Z
+  const w = new T.Group(); w.add(g); return w;
+}
+function makeDumbbell(){
+  const g = new T.Group();
+  part(g, cyl(0.016, 0.016, 0.26, 10), '#8f9aa3', {r:[Math.PI/2, 0, 0], body:false});
+  [-1, 1].forEach(s => part(g, cyl(0.075, 0.075, 0.05, 20), '#30363b', {r:[Math.PI/2, 0, 0], p:[0, 0, s*0.105], body:false}));
+  return g;
+}
+function makeMug(){
+  const g = new T.Group();
+  part(g, cyl(0.058, 0.052, 0.12, 22), '#ffffff', {r:[Math.PI/2, 0, 0], p:[0, -0.09, 0], body:false});
+  part(g, cyl(0.05, 0.05, 0.005, 20), '#4b2c1a', {r:[Math.PI/2, 0, 0], p:[0, -0.09, 0.058], body:false, line:false});
+  part(g, new T.TorusGeometry(0.035, 0.011, 8, 16), '#ffffff', {p:[0, -0.03, 0], body:false});
+  part(g, new T.PlaneGeometry(0.06, 0.05), null, {map:patchTex, r:[-Math.PI/2, 0, 0], p:[0, -0.09, -0.002], body:false, line:false});
+  g.children.at(-1).position.set(0, -0.148, 0); g.children.at(-1).rotation.set(Math.PI/2, 0, 0);
+  g.scale.setScalar(1.35); return g;
+}
+function makePole(){
+  const g = new T.Group();
+  part(g, cyl(0.025, 0.022, 0.18, 12), '#1b1b1b', {r:[Math.PI/2, 0, 0], p:[0, 0, 0.02], body:false});
+  part(g, cyl(0.011, 0.008, 1.15, 8), '#c9ced2', {r:[Math.PI/2, 0, 0], p:[0, 0, -0.6], body:false});
+  part(g, cyl(0.055, 0.055, 0.012, 16), C.orange, {r:[Math.PI/2, 0, 0], p:[0, 0, -1.05], body:false});
+  return g;
+}
+const HAND_PROPS = {none:['Nic', null], cz:['Vlajka CZ', () => makeFlag('cz')], uk:['Vlajka UK', () => makeFlag('uk')], db:['Činka', makeDumbbell], mug:['Hrnek', makeMug], pole:['Lyžařská hůlka', makePole]};
+const handProp = {L:null, R:null};
+
+// world props
+const world = {};
+world.board = (() => { const g = new T.Group();
+  const s = new T.Shape(); const L = 0.78, W = 0.15;
+  s.moveTo(-L+0.12, -W); s.lineTo(L-0.12, -W); s.quadraticCurveTo(L+0.02, -W, L, 0); s.quadraticCurveTo(L+0.02, W, L-0.12, W);
+  s.lineTo(-L+0.12, W); s.quadraticCurveTo(-L-0.02, W, -L, 0); s.quadraticCurveTo(-L-0.02, -W, -L+0.12, -W);
+  const geo = new T.ExtrudeGeometry(s, {depth:0.025, bevelEnabled:true, bevelThickness:0.006, bevelSize:0.006, bevelSegments:1});
+  part(g, geo, C.orange, {r:[Math.PI/2, 0, 0], p:[0, 0.032, 0], body:false});
+  part(g, new T.PlaneGeometry(0.5, 0.2), null, {map:canvasTex(256, 100, (c, w, h) => {c.fillStyle = C.orange; c.fillRect(0,0,w,h); drawAE(c, w/2, h/2, 64, '#1e465a');}), r:[-Math.PI/2, 0, 0], p:[0, 0.0345, 0], body:false, line:false});
+  [-0.17, 0.17].forEach(x => part(g, new T.BoxGeometry(0.13, 0.05, 0.2), '#1e2a33', {p:[x, 0.06, 0], body:false}));
+  g.userData.top = 0.04; return g; })();
+world.skis = (() => { const g = new T.Group(); g.userData.top = 0.025; g.userData.skis = [];
+  for(let i = 0; i < 2; i++){ const k = new T.Group();
+    part(k, new T.BoxGeometry(0.1, 0.02, 1.55), C.navy, {p:[0, 0.012, 0.1], body:false});
+    part(k, new T.BoxGeometry(0.1, 0.02, 0.18), C.navy, {r:[-0.5, 0, 0], p:[0, 0.05, 0.94], body:false});
+    part(k, new T.BoxGeometry(0.102, 0.004, 0.5), C.orange, {p:[0, 0.024, 0.45], body:false, line:false});
+    g.add(k); g.userData.skis.push(k); }
+  return g; })();
+world.mat = (() => { const g = new T.Group(); part(g, new T.BoxGeometry(0.75, 0.018, 1.9), C.blue, {p:[0, 0.009, -0.15], body:false}); g.userData.top = 0; return g; })();
+world.cushion = (() => { const g = new T.Group(); part(g, cyl(0.3, 0.32, 0.12, 32), C.orange, {p:[0, 0.06, 0], body:false}); g.userData.top = 0; g.userData.cushion = true; return g; })();
+world.barbell = (() => { const g = new T.Group();
+  part(g, cyl(0.016, 0.016, 1.7, 10), '#8f9aa3', {r:[0, 0, Math.PI/2], body:false});
+  [-1, 1].forEach(s => { part(g, cyl(0.2, 0.2, 0.05, 28), C.orange, {r:[0, 0, Math.PI/2], p:[s*0.62, 0, 0], body:false}); part(g, cyl(0.16, 0.16, 0.04, 24), '#30363b', {r:[0, 0, Math.PI/2], p:[s*0.68, 0, 0], body:false}); });
+  g.userData.twoHand = 'bar'; return g; })();
+world.book = (() => { const g = new T.Group();
+  [-1, 1].forEach(s => { part(g, new T.BoxGeometry(0.17, 0.24, 0.03), '#f6f1e7', {r:[0, -s*0.25, 0], p:[s*0.085, 0, 0], body:false});
+    part(g, new T.BoxGeometry(0.18, 0.25, 0.012), C.navy, {r:[0, -s*0.25, 0], p:[s*0.085, 0, -0.02], body:false}); });
+  g.userData.twoHand = 'book'; g.children.forEach(c => c.scale.setScalar(1.35)); return g; })();
+world.goggles = (() => { const g = new T.Group();
+  part(g, new T.TorusGeometry(0.27, 0.018, 8, 48), '#1b1b1b', {r:[Math.PI/2, 0, 0], body:false, line:false});
+  part(g, sph(1, 24, 14), '#f3a35f', {s:[0.15, 0.07, 0.05], p:[0, 0, 0.275], body:false});
+  g.position.set(0, 0.49, -0.005); g.rotation.x = -0.12; g.userData.head = true; return g; })();
+const WORLD_LABELS = {board:'Snowboard', skis:'Lyže', mat:'Podložka', cushion:'Polštář', barbell:'Osa s kotouči', book:'Kniha', goggles:'Brýle'};
+const worldOn = {};
+for(const k in world){ world[k].visible = false; (world[k].userData.head ? head : k === 'barbell' || k === 'book' ? scene : root).add(world[k]); }
+
+/* ---------- ground / scenes ---------- */
+const shadowPlane = new T.Mesh(new T.PlaneGeometry(12, 12), new T.ShadowMaterial({opacity:0.16}));
+shadowPlane.rotation.x = -Math.PI/2; shadowPlane.receiveShadow = true; scene.add(shadowPlane);
+const blob = new T.Mesh(new T.CircleGeometry(1, 48), new T.MeshBasicMaterial({color:0x5a4a2a, transparent:true, opacity:0.16, depthWrite:false}));
+blob.renderOrder = -1; scene.add(blob);
+const disc = new T.Mesh(new T.CircleGeometry(2.6, 64), new T.MeshToonMaterial({color:0xffffff, gradientMap:grad}));
+disc.rotation.x = -Math.PI/2; disc.position.y = -0.002; disc.receiveShadow = true; scene.add(disc);
+const BGS = [
+  {id:'none', name:'Žádné'},
+  {id:'paper', name:'Papír', c:'#f3efe4'},
+  {id:'white', name:'Bílá', c:'#ffffff'},
+  {id:'blue', name:'Modrá', c:'#4ca4c5'},
+  {id:'navy', name:'Navy', c:'#1e465a'},
+  {id:'orange', name:'Oranžová', c:'#ff895d'},
+  {id:'slope', name:'Sjezdovka', sw:'linear-gradient(#f3efe4 45%,#fff 45%)'},
+  {id:'alps', name:'Hory', sw:'linear-gradient(160deg,#e3edf1 40%,#cfdde5 40% 55%,#fff 55%)'},
+  {id:'gym', name:'Posilovna', sw:'linear-gradient(#ece6da 62%,#d6cab3 62%)'},
+  {id:'class', name:'Třída', sw:'linear-gradient(#e9e4d8 20%,#2f4a3f 20% 55%,#e9e4d8 55% 70%,#c9a77f 70%)'},
+];
+const BGL = '#8fa7b5';
+function poly(g, pts){ g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
+function pine(g, x, y, h, col){ g.fillStyle = col; for(let i = 0; i < 3; i++){ const w = h*(0.42 - i*0.09), yy = y - i*h*0.26; poly(g, [[x - w, yy], [x + w, yy], [x, yy - h*0.5]]); g.fill(); } }
+function drawBackdrop(id, W, H){
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const m = Math.min(W, H), lw = Math.max(1.5, m*0.0032);
+  g.lineJoin = g.lineCap = 'round';
+  const sky = (a, b, y = 0.6) => { const l = g.createLinearGradient(0, 0, 0, H*y); l.addColorStop(0, a); l.addColorStop(1, b); g.fillStyle = l; g.fillRect(0, 0, W, H); };
+  if(id === 'slope'){
+    sky('#eef1ef', '#f6f0e2');
+    for(let i = 0; i < 7; i++) pine(g, W*(0.03 + i*0.045), H*0.6 - (i%2)*H*0.01, m*(0.07 + (i%3)*0.015), '#a8bdca');
+    for(let i = 0; i < 4; i++) pine(g, W*(0.84 + i*0.05), H*0.66, m*(0.06 + (i%2)*0.02), '#b6c8d3');
+    g.fillStyle = '#fff'; g.strokeStyle = BGL; g.lineWidth = lw;
+    g.beginPath(); g.moveTo(W*0.55, H*0.67); g.quadraticCurveTo(W*0.78, H*0.6, W*1.02, H*0.64); g.lineTo(W, H); g.lineTo(W*0.5, H); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-W*0.02, H*0.58); g.quadraticCurveTo(W*0.4, H*0.56, W*0.7, H*0.74); g.quadraticCurveTo(W*0.9, H*0.86, W*1.02, H*0.88); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#cddde6'; g.lineWidth = lw*1.3;
+    [[0.05, 0.7, 0.45, 0.66, 0.6, 0.8], [0.0, 0.82, 0.3, 0.76, 0.5, 0.93], [0.6, 0.92, 0.8, 0.88, 0.98, 0.95]].forEach(a => { g.beginPath(); g.moveTo(W*a[0], H*a[1]); g.quadraticCurveTo(W*a[2], H*a[3], W*a[4], H*a[5]); g.stroke(); });
+  } else if(id === 'alps'){
+    sky('#e2ecf0', '#f7efe0', 0.62);
+    const peaks = [[-0.05, 0.62, 0.12, 0.38, 0.32, 0.6], [0.2, 0.62, 0.42, 0.33, 0.62, 0.62], [0.55, 0.64, 0.8, 0.4, 1.05, 0.62]];
+    peaks.forEach(([a, ay, b, by, c2, cy]) => {
+      g.fillStyle = '#f7f9fa'; g.strokeStyle = BGL; g.lineWidth = lw;
+      poly(g, [[W*a, H*ay], [W*b, H*by], [W*c2, H*cy]]); g.fill();
+      g.fillStyle = '#d6e3ea'; poly(g, [[W*b, H*by], [W*c2, H*cy], [W*(b + (c2 - b)*0.35), H*cy], [W*(b + 0.02), H*(by + 0.08)]]); g.fill();
+      poly(g, [[W*a, H*ay], [W*b, H*by], [W*c2, H*cy]]); g.stroke();
+    });
+    g.fillStyle = '#fff'; g.strokeStyle = BGL; g.lineWidth = lw;
+    g.beginPath(); g.moveTo(-W*0.02, H*0.62); g.quadraticCurveTo(W*0.5, H*0.58, W*1.02, H*0.64); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#cddde6'; g.lineWidth = lw*1.3;
+    g.beginPath(); g.moveTo(W*0.12, H*0.7); g.bezierCurveTo(W*0.02, H*0.78, W*0.25, H*0.82, W*0.15, H*0.95); g.stroke();
+    g.beginPath(); g.moveTo(W*0.16, H*0.7); g.bezierCurveTo(W*0.06, H*0.78, W*0.29, H*0.82, W*0.19, H*0.95); g.stroke();
+  } else if(id === 'gym'){
+    g.fillStyle = '#ece6da'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#d6cab3'; g.fillRect(0, H*0.64, W, H*0.36);
+    g.strokeStyle = '#9b8f7a'; g.lineWidth = lw; g.beginPath(); g.moveTo(0, H*0.64); g.lineTo(W, H*0.64); g.stroke();
+    g.fillStyle = '#4ca4c5'; g.fillRect(0, H*0.08, W, m*0.012);
+    g.fillStyle = '#e1e9ec'; g.strokeStyle = BGL; g.fillRect(W*0.58, H*0.16, W*0.36, H*0.4); g.strokeRect(W*0.58, H*0.16, W*0.36, H*0.4);
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = lw*3; g.beginPath(); g.moveTo(W*0.64, H*0.5); g.lineTo(W*0.74, H*0.22); g.moveTo(W*0.7, H*0.52); g.lineTo(W*0.8, H*0.24); g.stroke();
+    g.strokeStyle = '#2b302f'; g.lineWidth = lw; g.fillStyle = '#7d8a93';
+    g.fillRect(W*0.05, H*0.52, W*0.32, m*0.016); g.strokeRect(W*0.05, H*0.52, W*0.32, m*0.016);
+    for(let i = 0; i < 5; i++){ const x = W*(0.08 + i*0.065), r = m*(0.022 + i*0.004); g.fillStyle = '#3a4046'; g.beginPath(); g.arc(x, H*0.52 - r, r, 0, 7); g.fill(); g.stroke(); }
+    drawAE(g, W*0.21, H*0.3, m*0.12, 'rgba(30,70,90,.18)');
+  } else if(id === 'class'){
+    g.fillStyle = '#e9e4d8'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#c9a77f'; g.fillRect(0, H*0.68, W, H*0.32);
+    g.strokeStyle = 'rgba(110,75,40,.35)'; g.lineWidth = lw;
+    for(let i = 1; i < 6; i++){ g.beginPath(); g.moveTo(0, H*(0.68 + i*0.06)); g.lineTo(W, H*(0.68 + i*0.06)); g.stroke(); }
+    const bx = W*0.06, by = H*0.14, bw = W*0.88, bh = H*0.36;
+    g.fillStyle = '#a77b50'; g.fillRect(bx - m*0.015, by - m*0.015, bw + m*0.03, bh + m*0.03);
+    g.fillStyle = '#2f4a3f'; g.fillRect(bx, by, bw, bh);
+    g.strokeStyle = '#2b302f'; g.strokeRect(bx - m*0.015, by - m*0.015, bw + m*0.03, bh + m*0.03);
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `${Math.round(m*0.05)}px "Comic Sans MS", "Segoe Print", cursive`;
+    g.fillText('a² + b² = c²', bx + bw*0.06, by + bh*0.32); g.fillText('Hello, world!', bx + bw*0.55, by + bh*0.72);
+    drawAE(g, bx + bw*0.8, by + bh*0.3, m*0.08, 'rgba(255,255,255,.85)');
+  } else { g.fillStyle = (BGS.find(b => b.id === id) || {}).c || '#fff'; g.fillRect(0, 0, W, H); }
+  const t = new T.CanvasTexture(c); return t;
+}
+
+/* ---------- pose state ---------- */
+const JL = {hips:'Boky (celé tělo)', spine:'Trup', neck:'Krk', head:'Hlava', shL:'Levé rameno', elL:'Levý loket', wrL:'Levé zápěstí', shR:'Pravé rameno', elR:'Pravý loket', wrR:'Pravé zápěstí', hipL:'Levá kyčel', knL:'Levé koleno', anL:'Levý kotník', hipR:'Pravá kyčel', knR:'Pravé koleno', anR:'Pravý kotník'};
+const JN = Object.keys(JL);
+const AX = ['Předklon', 'Natočení', 'Úklon'];
+const P = (j, extra = {}) => Object.assign({j, lift:0, turn:0, propL:'none', propR:'none', world:[], face:'smile'}, extra);
+const FACES = {smile:'Úsměv', joy:'Radost', calm:'Klid'};
+const BASE = {shL:[0,0,7], shR:[0,0,-7], elL:[-8,0,0], elR:[-8,0,0], hipL:[0,0,2], hipR:[0,0,-2]};
+const PRESETS = {
+  'Stojí': P({}),
+  'Vlajky': P({shL:[-70,0,30], elL:[-45,0,0], wrL:[25,0,0], shR:[-70,0,-30], elR:[-45,0,0], wrR:[25,0,0], head:[-6,0,0]}, {propL:'cz', propR:'uk'}),
+  'Snowboard': P({hips:[0,90,0], spine:[18,-55,-6], neck:[0,-30,0], head:[-8,-5,0], hipL:[-28,0,24], knL:[48,0,0], anL:[-16,0,-20], hipR:[-28,0,-24], knR:[48,0,0], anR:[-16,0,20], shL:[0,0,75], elL:[-15,0,0], shR:[0,0,-75], elR:[-15,0,0]}, {world:['board'], face:'joy'}),
+  'Lyže': P({spine:[22,0,0], neck:[-14,0,0], head:[-12,0,0], hipL:[-42,0,4], knL:[58,0,0], anL:[-18,0,-4], hipR:[-42,0,-4], knR:[58,0,0], anR:[-18,0,4], shL:[-28,0,18], elL:[-55,0,0], shR:[-28,0,-18], elR:[-55,0,0]}, {propL:'pole', propR:'pole', world:['skis']}),
+  'Meditace': P({hipL:[-82,90,48], knL:[150,0,0], anL:[0,0,0], hipR:[-82,-90,-48], knR:[150,0,0], anR:[0,0,0], shL:[-8,0,30], elL:[-30,0,0], wrL:[0,0,25], shR:[-8,0,-30], elR:[-30,0,0], wrR:[0,0,-25], head:[-4,0,0]}, {face:'calm'}),
+  'Činky': P({shL:[0,0,12], elL:[-115,0,0], shR:[0,0,-12], elR:[-30,0,0], spine:[0,0,0], head:[8,0,0]}, {propL:'db', propR:'db'}),
+  'Nad hlavu': P({shL:[0,0,168], elL:[0,0,0], wrL:[0,0,-20], shR:[0,0,-168], elR:[0,0,0], wrR:[0,0,20], hipL:[0,0,12], hipR:[0,0,-12], head:[-14,0,0]}, {world:['barbell']}),
+  'Dřep': P({spine:[30,0,0], neck:[-15,0,0], head:[-20,0,0], hipL:[-95,0,18], knL:[105,0,0], anL:[-10,0,-6], hipR:[-95,0,-18], knR:[105,0,0], anR:[-10,0,6], shL:[-80,0,8], elL:[0,0,0], shR:[-80,0,-8], elR:[0,0,0]}),
+  'Skok radosti': P({shL:[-15,0,150], elL:[-20,0,0], shR:[-15,0,-150], elR:[-20,0,0], hipL:[-35,0,10], knL:[70,0,0], hipR:[10,0,-8], knR:[55,0,0], head:[-10,0,0]}, {lift:35, face:'joy'}),
+  'Běží': P({spine:[12,0,0], shL:[35,0,8], elL:[-80,0,0], shR:[-45,0,-8], elR:[-85,0,0], hipL:[-55,0,2], knL:[70,0,0], hipR:[25,0,-2], knR:[60,0,0], anR:[25,0,0]}, {lift:6}),
+  'Čte': P({shL:[-30,0,22], elL:[-95,25,0], shR:[-30,0,-22], elR:[-95,-25,0], neck:[18,0,0], head:[10,0,0]}, {world:['book']}),
+  'Fika': P({shR:[-15,0,-10], elR:[-100,0,0], wrR:[0,0,0], shL:[0,0,9], head:[0,-12,0]}, {propR:'mug'}),
+  'Hrdě s vlajkou': P({shR:[-100,0,-28], elR:[-30,0,0], wrR:[40,0,0], shL:[0,0,10], elL:[-5,0,0], head:[-8,-12,4], spine:[0,8,0]}, {propR:'cz'}),
+};
+const fresh = () => JSON.parse(JSON.stringify(PRESETS['Stojí']));
+let pose = fresh();
+let selected = null;
+
+function getJ(n){ const v = pose.j[n] || BASE[n] || [0,0,0]; return v; }
+function apply(){
+  for(const n of JN){ const [x,y,z] = getJ(n); J[n].rotation.set(x*D2R, y*D2R, z*D2R); }
+  root.rotation.y = (pose.turn || 0)*D2R;
+  for(const S of ['L','R']){ const key = pose['prop'+S] || 'none';
+    if(!handProp[S] || handProp[S].userData.kind !== key){
+      if(handProp[S]){ J['grip'+S].remove(handProp[S]); }
+      const f = HAND_PROPS[key] && HAND_PROPS[key][1];
+      handProp[S] = f ? f() : null;
+      if(handProp[S]){ handProp[S].userData.kind = key; J['grip'+S].add(handProp[S]); }
+    }
+  }
+  for(const k in world) world[k].visible = pose.world.includes(k);
+  const fc = pose.face || 'smile';
+  face.open.visible = fc !== 'calm'; face.closed.visible = fc === 'calm'; face.smile.visible = fc !== 'joy'; face.joy.visible = fc === 'joy';
+  root.position.set(0, 0, 0);
+  root.updateMatrixWorld(true);
+  // snap to ground
+  const box = new T.Box3(), b = new T.Box3();
+  bodyMeshes.forEach(m => { if(!m.geometry.boundingBox) m.geometry.computeBoundingBox(); b.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); box.union(b); });
+  let ground = 0;
+  if(world.board.visible) ground = 0.045; else if(world.skis.visible) ground = 0.026;
+  root.position.y = ground - box.min.y + (pose.lift || 0)/100;
+  if(world.cushion.visible){ root.position.y += 0.08; }
+  root.updateMatrixWorld(true);
+  placeWorld();
+  syncUI();
+}
+const tmpA = new T.Vector3(), tmpB = new T.Vector3(), tmpC = new T.Vector3();
+function placeWorld(){
+  { J.anL.getWorldPosition(tmpA); J.anR.getWorldPosition(tmpB); J.hips.getWorldPosition(tmpC);
+    const lift = (pose.lift || 0)/100, low = tmpC.y - lift < 0.75;
+    const cx = low ? (tmpA.x + tmpB.x + tmpC.x)/3 : (tmpA.x + tmpB.x)/2, cz = low ? (tmpA.z + tmpB.z + tmpC.z)/3 : (tmpA.z + tmpB.z)/2;
+    const dx = tmpB.x - tmpA.x, dz = tmpB.z - tmpA.z, d = Math.hypot(dx, dz), f = Math.max(0.45, 1 - lift*0.9);
+    blob.position.set(cx, 0.003, cz + 0.04); blob.rotation.set(-Math.PI/2, 0, Math.atan2(-dz, dx));
+    blob.scale.set((d/2 + (low ? 0.5 : 0.32))*f, (low ? 0.36 : 0.22)*f, 1); }
+  if(world.skis.visible){ world.skis.userData.skis.forEach((k, i) => { J[i ? 'anR' : 'anL'].getWorldPosition(tmpA); root.worldToLocal(tmpA); k.position.set(tmpA.x, 0, tmpA.z - 0.1); k.position.y = -root.position.y; }); }
+  if(world.board.visible){ J.anL.getWorldPosition(tmpA); J.anR.getWorldPosition(tmpB); tmpA.add(tmpB).multiplyScalar(0.5); root.worldToLocal(tmpA);
+    world.board.position.set(tmpA.x, -root.position.y, tmpA.z); world.board.rotation.y = -(pose.j.hips ? pose.j.hips[1] : 0)*D2R + Math.PI/2; }
+  if(world.cushion.visible){ J.hips.getWorldPosition(tmpA); root.worldToLocal(tmpA); world.cushion.position.set(tmpA.x, -root.position.y, tmpA.z - 0.02); }
+  if(world.mat.visible){ world.mat.position.set(0, -root.position.y, 0); }
+  for(const k of ['barbell','book']){ const w = world[k]; if(!w.visible) continue;
+    J.gripL.getWorldPosition(tmpA); J.gripR.getWorldPosition(tmpB);
+    w.position.copy(tmpA).add(tmpB).multiplyScalar(0.5);
+    if(k === 'barbell'){ tmpC.subVectors(tmpA, tmpB).normalize(); w.quaternion.setFromUnitVectors(new T.Vector3(1,0,0), tmpC); }
+    else { J.head.getWorldPosition(tmpC); tmpC.y += 0.25; w.position.y += 0.07; w.lookAt(tmpC); w.rotateX(0.15); }
+  }
+}
+
+/* ---------- selection + gizmo ---------- */
+const tc = new T.TransformControls(camera, renderer.domElement);
+tc.setMode('rotate'); tc.setSpace('local'); tc.setSize(0.75);
+scene.add(tc);
+tc.addEventListener('dragging-changed', e => { orbit.enabled = !e.value; if(!e.value) commit(); });
+tc.addEventListener('objectChange', () => {
+  if(!selected) return; const r = J[selected].rotation;
+  pose.j[selected] = [r.x, r.y, r.z].map(v => Math.round(v/D2R*10)/10);
+  if(selected === 'hips') { /* keep */ }
+  applySoft();
+});
+function applySoft(){ // keep rotations from gizmo, refresh snapping + props
+  const keep = selected; apply(); if(keep) tc.attach(J[keep]);
+}
+function select(n){
+  selected = n;
+  bodyMeshes.forEach(m => { if(m.material.emissive){ const on = n && m.userData.joint === n; m.material = on ? selMat(m.material) : baseMat(m.material); } });
+  if(n){ tc.attach(J[n]); } else tc.detach();
+  buildSliders(); syncUI();
+}
+const selCache = new Map(), baseCache = new Map();
+function selMat(m){ if(baseCache.has(m)) return m; if(!selCache.has(m)){ const s = m.clone(); s.emissive = new T.Color('#ff7a33'); s.emissiveIntensity = 0.35; selCache.set(m, s); baseCache.set(s, m); } return selCache.get(m); }
+function baseMat(m){ return baseCache.get(m) || m; }
+
+const ray = new T.Raycaster(), ndc = new T.Vector2();
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = {x:e.clientX, y:e.clientY}; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if(!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5 || tc.dragging || tc.axis) { down = null; return; }
+  down = null;
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set((e.clientX - r.left)/r.width*2 - 1, -(e.clientY - r.top)/r.height*2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(bodyMeshes, false)[0];
+  select(hit ? hit.object.userData.joint : null);
+});
+
+/* ---------- UI ---------- */
+const sliders = $('#sliders');
+function buildSliders(){
+  $('#jlabel').textContent = selected ? JL[selected] : 'Vyber kloub';
+  $('#jreset').disabled = !selected;
+  if(!selected){ sliders.innerHTML = '<p class="small">Klikni na Mikaela (ruku, nohu, hlavu…) nebo vyber kloub ze seznamu níž.</p>'; return; }
+  sliders.innerHTML = AX.map((a, i) => `<div class="row"><label for="ax${i}">${a}</label><input type="range" id="ax${i}" min="-180" max="180" step="1"><output id="axv${i}"></output></div>`).join('');
+  AX.forEach((a, i) => {
+    const el = $('#ax'+i);
+    el.addEventListener('input', () => { const v = getJ(selected).slice(); v[i] = +el.value; pose.j[selected] = v; applySoft(); });
+    el.addEventListener('change', commit);
+  });
+}
+function syncUI(){
+  if(selected){ const v = getJ(selected); AX.forEach((a, i) => { const el = $('#ax'+i); if(el){ el.value = Math.round(v[i]); $('#axv'+i).textContent = Math.round(v[i]) + '°'; } }); }
+  $('#lift').value = pose.lift || 0; $('#liftv').textContent = (pose.lift || 0) + ' cm';
+  $('#turn').value = pose.turn || 0; $('#turnv').textContent = (pose.turn || 0) + '°';
+  $('#propL').value = pose.propL || 'none'; $('#propR').value = pose.propR || 'none';
+  document.querySelectorAll('#toggles .chip').forEach(b => b.setAttribute('aria-pressed', pose.world.includes(b.dataset.k)));
+  document.querySelectorAll('#faces .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.fc === (pose.face || 'smile')));
+  document.querySelectorAll('#joints .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.j === selected));
+  $('#undo').disabled = hist.i <= 0; $('#redo').disabled = hist.i >= hist.s.length - 1;
+}
+$('#joints').innerHTML = JN.map(n => `<button class="chip" data-j="${n}">${JL[n]}</button>`).join('');
+$('#joints').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if(b) select(b.dataset.j); });
+$('#jreset').onclick = () => { if(!selected) return; pose.j[selected] = (BASE[selected] || [0,0,0]).slice(); applySoft(); commit(); };
+$('#lift').oninput = e => { pose.lift = +e.target.value; applySoft(); };
+$('#turn').oninput = e => { pose.turn = +e.target.value; applySoft(); };
+$('#lift').onchange = $('#turn').onchange = () => commit();
+
+$('#faces').innerHTML = Object.entries(FACES).map(([k, v]) => `<button class="chip" data-fc="${k}">${v}</button>`).join('');
+$('#faces').addEventListener('click', e => { const b = e.target.closest('[data-fc]'); if(!b) return; pose.face = b.dataset.fc; applySoft(); commit(); });
+$('#presets').innerHTML = Object.keys(PRESETS).map(k => `<button class="chip" data-p="${k}">${k}</button>`).join('');
+$('#presets').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if(!b) return;
+  pose = JSON.parse(JSON.stringify(PRESETS[b.dataset.p])); apply(); if(selected) tc.attach(J[selected]); commit();
+  document.querySelectorAll('#presets .chip').forEach(c => c.setAttribute('aria-pressed', c === b)); });
+
+for(const S of ['L','R']){ const sel = $('#prop'+S);
+  sel.innerHTML = Object.entries(HAND_PROPS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
+  sel.onchange = () => { pose['prop'+S] = sel.value; applySoft(); commit(); }; }
+$('#toggles').innerHTML = Object.entries(WORLD_LABELS).map(([k, v]) => `<button class="chip" data-k="${k}">${v}</button>`).join('');
+$('#toggles').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if(!b) return; const k = b.dataset.k;
+  pose.world = pose.world.includes(k) ? pose.world.filter(x => x !== k) : pose.world.concat(k); applySoft(); commit(); });
+
+/* history */
+const hist = {s:[], i:-1};
+function commit(){ const s = JSON.stringify(pose); if(hist.s[hist.i] === s) return syncUI(); hist.s = hist.s.slice(0, hist.i + 1); hist.s.push(s); if(hist.s.length > 80) hist.s.shift(); hist.i = hist.s.length - 1; syncUI(); }
+function go(d){ const i = hist.i + d; if(i < 0 || i >= hist.s.length) return; hist.i = i; pose = JSON.parse(hist.s[i]); applySoft(); }
+$('#undo').onclick = () => go(-1); $('#redo').onclick = () => go(1);
+addEventListener('keydown', e => { if(e.target.matches('input[type=text]')) return;
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); go(e.shiftKey ? 1 : -1); }
+  else if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y'){ e.preventDefault(); go(1); }
+  else if(e.key === 'Escape') select(null); });
+$('#reset').onclick = () => { pose = fresh(); applySoft(); commit(); };
+$('#flip').onclick = () => {
+  const j = {}; for(const n of JN){ const v = getJ(n); const m = n.endsWith('L') ? n.slice(0,-1)+'R' : n.endsWith('R') ? n.slice(0,-1)+'L' : n; j[m] = [v[0], -v[1], -v[2]]; }
+  pose.j = j; pose.turn = -(pose.turn || 0); [pose.propL, pose.propR] = [pose.propR, pose.propL];
+  if(selected){ const n = selected; selected = n.endsWith('L') ? n.slice(0,-1)+'R' : n.endsWith('R') ? n.slice(0,-1)+'L' : n; }
+  applySoft(); select(selected); commit(); };
+
+/* scene */
+let bg = 'paper';
+$('#style').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(b){ style = b.dataset.s; setStyle(); save(); } });
+$('#bgs').innerHTML = BGS.map(b => `<button data-b="${b.id}" title="${b.name}" style="background:${b.sw || b.c || '#fff'};${b.id === 'none' ? 'background-image:linear-gradient(45deg,#ccd5da 25%,transparent 25%,transparent 75%,#ccd5da 75%),linear-gradient(45deg,#ccd5da 25%,transparent 25%,transparent 75%,#ccd5da 75%);background-size:12px 12px;background-position:0 0,6px 6px' : ''}"><span>${b.name}</span></button>`).join('');
+$('#bgs').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if(b){ bg = b.dataset.b; setBg(); save(); } });
+let bgTex = null;
+function setBg(transparent, W, H){
+  const b = BGS.find(x => x.id === bg) || BGS[0];
+  if(bgTex){ bgTex.dispose(); bgTex = null; }
+  if(!transparent && b.id !== 'none'){ const sz = new T.Vector2(); renderer.getDrawingBufferSize(sz); bgTex = drawBackdrop(b.id, W || Math.max(2, sz.x), H || Math.max(2, sz.y)); }
+  scene.background = bgTex;
+  disc.visible = false;
+  const flat = style === '2d', sh = $('#shadow').checked;
+  shadowPlane.visible = sh && !flat; blob.visible = sh && flat; sun.castShadow = !flat;
+  document.querySelectorAll('#bgs button').forEach(x => x.setAttribute('aria-pressed', x.dataset.b === bg));
+}
+let style = '2d';
+function setStyle(){
+  const flat = style === '2d';
+  grad.image.data.set(flat ? [0,0,0,255, 255,255,255,255, 255,255,255,255] : [90,90,90,255, 175,175,175,255, 255,255,255,255]); grad.needsUpdate = true;
+  amb.intensity = flat ? 0.85 : 0.44; sun.intensity = flat ? 0.2 : 0.58; fill.intensity = flat ? 0 : 0.18;
+  const fov = flat ? 16 : 28;
+  if(camera.fov !== fov){ const d = camera.position.clone().sub(orbit.target); d.multiplyScalar(Math.tan(camera.fov*D2R/2)/Math.tan(fov*D2R/2)); camera.position.copy(orbit.target).add(d); camera.fov = fov; camera.updateProjectionMatrix(); }
+  document.querySelectorAll('#style button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === style));
+  setBg();
+}
+$('#shadow').onchange = () => { setBg(); save(); };
+$('#outline').onchange = () => { outlines.forEach(o => o.visible = $('#outline').checked); save(); };
+
+/* format + resize */
+let fmt = '4x5';
+const FMT = {'1x1':[1080,1080], '4x5':[1080,1350], '9x16':[1080,1920], '16x9':[1920,1080]};
+function setFmt(){ const [w, h] = FMT[fmt]; frame.style.aspectRatio = w + '/' + h;
+  const maxH = Math.max(320, innerHeight - 230); frame.style.width = Math.min(frame.parentElement.clientWidth - 24, maxH*w/h) + 'px';
+  document.querySelectorAll('#fmt button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === fmt)); resize(); }
+$('#fmt').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if(b){ fmt = b.dataset.f; setFmt(); save(); } });
+function resize(){ const w = frame.clientWidth, h = frame.clientHeight; if(!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); renderer.getDrawingBufferSize(lineRes.value); lineK.value = renderer.getPixelRatio(); if(typeof style !== 'undefined') setBg(); }
+const ro = new ResizeObserver(() => setFmt()); ro.observe(frame.parentElement);
+
+/* camera views */
+const VIEWS = {front:[0, 0.06], q:[30, 0.1], side:[90, 0.05], back:[180, 0.06], top:[25, 0.7]};
+let anim = null;
+$('#views').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return;
+  const [az, el] = VIEWS[b.dataset.v]; const d = camera.position.distanceTo(orbit.target);
+  const rad = az*D2R + (pose.turn || 0)*D2R;
+  const to = new T.Vector3(Math.sin(rad)*Math.cos(el)*d, Math.sin(el)*d, Math.cos(rad)*Math.cos(el)*d).add(orbit.target);
+  anim = {from:camera.position.clone(), to, t:0}; });
+
+/* saved poses */
+const KEY = 'mikael-3d-v1';
+let store = {mine:{}};
+try { store = Object.assign(store, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e){}
+function save(){ store.bg = bg; store.fmt = fmt; store.shadow = $('#shadow').checked; store.outline = $('#outline').checked; store.style = style; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e){} }
+function renderMine(){
+  const names = Object.keys(store.mine);
+  $('#mine').innerHTML = names.length ? names.map(n => `<div><button class="chip" data-m="${encodeURIComponent(n)}"></button><button class="x" data-del="${encodeURIComponent(n)}" aria-label="Smazat">✕</button></div>`).join('') : '<p class="small">Zatím žádné. Napózuj Mikaela a ulož si pózu.</p>';
+  $('#mine').querySelectorAll('[data-m]').forEach(b => b.textContent = decodeURIComponent(b.dataset.m));
+}
+$('#saveform').addEventListener('submit', e => { e.preventDefault(); const n = $('#posename').value.trim() || ('Póza ' + (Object.keys(store.mine).length + 1)); store.mine[n] = JSON.parse(JSON.stringify(pose)); $('#posename').value = ''; save(); renderMine(); });
+$('#mine').addEventListener('click', e => { const m = e.target.closest('[data-m]'), d = e.target.closest('[data-del]');
+  if(m){ pose = JSON.parse(JSON.stringify(store.mine[decodeURIComponent(m.dataset.m)])); applySoft(); commit(); }
+  if(d){ delete store.mine[decodeURIComponent(d.dataset.del)]; save(); renderMine(); } });
+
+/* export */
+const msg = t => $('#msg').textContent = t;
+let dl = null;
+(async () => { try { dl = await window.claude?.use?.('downloads'); } catch(e){} })();
+async function saveFile(name, data){
+  if(!dl){ const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); msg('Staženo: ' + name); return; }
+  try { await dl.save({filename:name, data}); msg('Uloženo: ' + name); }
+  catch(e){ msg(e && e.code === 'cancelled' ? 'Zrušeno.' : 'Nepodařilo se uložit (' + (e && e.code || 'chyba') + ').'); }
+}
+$('#png').onclick = async () => {
+  const [bw, bh] = FMT[fmt], k = +$('#scale').value, W = Math.min(4096, bw*k), H = Math.min(4096, bh*k);
+  const tr = $('#transp').checked;
+  tc.visible = false; select(selected ? selected : null);
+  const keepSel = selected; select(null);
+  const pr = renderer.getPixelRatio(), cssW = frame.clientWidth; renderer.setPixelRatio(1); renderer.setSize(W, H, false); camera.aspect = W/H; camera.updateProjectionMatrix();
+  lineRes.value.set(W, H); lineK.value = W/cssW; setBg(tr, W, H);
+  renderer.setClearColor(0x000000, 0); renderer.render(scene, camera);
+  const url = renderer.domElement.toDataURL('image/png');
+  renderer.setPixelRatio(pr); setBg(); resize(); tc.visible = true; select(keepSel);
+  const bin = atob(url.split(',')[1]), u8 = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  await saveFile(`mikael-3d-${fmt}${tr ? '-pruhledny' : ''}.png`, new Blob([u8], {type:'image/png'}));
+};
+// GLB packed in a zip (store, no compression)
+const crcT = (() => { const t = new Uint32Array(256); for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for(let i = 0; i < u.length; i++) c = crcT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(files){
+  const parts = [], central = []; let off = 0; const enc = new TextEncoder();
+  for(const f of files){ const name = enc.encode(f.name), d = f.data, c = crc32(d);
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(h.buffer), name, d);
+    const cd = new DataView(new ArrayBuffer(46)); cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true); cd.setUint32(16, c, true); cd.setUint32(20, d.length, true); cd.setUint32(24, d.length, true); cd.setUint16(28, name.length, true); cd.setUint32(42, off, true);
+    central.push(new Uint8Array(cd.buffer), name); off += 30 + name.length + d.length; }
+  const cs = central.reduce((a, b) => a + b.length, 0);
+  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], {type:'application/zip'});
+}
+$('#glb').onclick = () => {
+  msg('Připravuji 3D model…');
+  const keepSel = selected; select(null);
+  outlines.forEach(o => o.visible = false);
+  new T.GLTFExporter().parse(root, async buf => {
+    outlines.forEach(o => o.visible = $('#outline').checked); select(keepSel);
+    const readme = new TextEncoder().encode('Mikael 3D – los maskot Gymnázia Michael\n\nmikael.glb je model v aktuální póze (bez kostry). Otevřeš ho v Blenderu (File > Import > glTF), ve Windows 3D Vieweru nebo na gltf-viewer.donmccurdy.com.\n');
+    await saveFile('mikael-3d.zip', zip([{name:'mikael.glb', data:new Uint8Array(buf)}, {name:'README.txt', data:readme}]));
+  }, err => { msg('Export se nepovedl.'); outlines.forEach(o => o.visible = $('#outline').checked); select(keepSel); }, {binary:true});
+};
+
+/* ---------- boot ---------- */
+if(store.bg) bg = store.bg; if(store.fmt && FMT[store.fmt]) fmt = store.fmt;
+if(store.style === '3d' || store.style === '2d') style = store.style;
+if(store.shadow === false) $('#shadow').checked = false;
+if(store.outline === false){ $('#outline').checked = false; outlines.forEach(o => o.visible = false); }
+const hot = window.claude?.hot;
+function start(data){
+  if(data && data.pose) pose = data.pose;
+  setStyle(); setFmt(); renderMine(); apply(); commit(); buildSliders();
+  $('#loading').remove();
+}
+hot?.snapshot?.(() => ({pose}));
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+
+let last = performance.now();
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  if(anim){ anim.t = Math.min(1, anim.t + dt*2.2); const e = 1 - Math.pow(1 - anim.t, 3); camera.position.lerpVectors(anim.from, anim.to, e); if(anim.t >= 1) anim = null; }
+  orbit.autoRotate = $('#spin').checked; orbit.autoRotateSpeed = 1.2;
+  orbit.update();
+  renderer.setClearColor(0x000000, 0);
+  renderer.render(scene, camera);
+});
+window.__mk = {apply, PRESETS, setPose: p => { pose = JSON.parse(JSON.stringify(PRESETS[p])); apply(); }, camera, orbit, renderer, select, root};
+}
+</script>
+
+</body>
+</html>
